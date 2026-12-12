@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-heading: "Montserrat", system-ui, sans-serif;
+  --color-brand-navy: #0f172a;
+  --color-brand-slate: #1e293b;
+  --color-brand-teal: #0d9488;
+  --color-brand-tealDark: #0f766e;
+  --color-brand-sky: #0284c7;
+  --color-brand-light: #f0fdfa;
+}
+
+.service-details {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s ease;
+}
+
+.service-details.open {
+  grid-template-rows: 1fr;
+}
+
+.service-details > div {
+  overflow: hidden;
+}
+
+.hero-pattern {
+  background-color: #0f172a;
+  background-image:
+    radial-gradient(at 80% 10%, rgba(13, 148, 136, 0.28) 0px, transparent 50%),
+    radial-gradient(at 10% 85%, rgba(2, 132, 199, 0.22) 0px, transparent 50%);
+}
