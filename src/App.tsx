@@ -148,6 +148,8 @@ export default function App() {
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
   const [errors, setErrors] = useState<QuoteFormErrors>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [submittedQuote, setSubmittedQuote] = useState<SubmittedQuote | null>(null);
 
   const quoteFormRef = useRef<HTMLFormElement | null>(null);
@@ -235,8 +237,9 @@ export default function App() {
   );
   const completedStepsCount = [step1Done, step2Done, step3Done].filter(Boolean).length;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError(null);
 
     const trimmedPostcode = postcode.trim();
     const trimmedName = fullName.trim();
@@ -270,21 +273,63 @@ export default function App() {
       return;
     }
 
-    setSubmittedQuote({
-      services: selectedServices,
-      propertyType,
-      bedrooms,
-      frequency,
-      postcode: trimmedPostcode,
-      fullName: trimmedName,
-      email: trimmedEmail,
-      phone: trimmedPhone,
-      notes: trimmedNotes,
-    });
+    setIsSubmitting(true);
 
-    requestAnimationFrame(() => {
-      confirmationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
+    try {
+      const response = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          access_key: '9e7bf7b6-bda8-40b6-b905-565a657f9874',
+          subject: `New Quote Request - ${trimmedName} (${trimmedPostcode})`,
+          from_name: 'Glisten & Gleam Quote Form',
+          replyto: trimmedEmail,
+          services: selectedServices.join(', '),
+          propertyType,
+          bedrooms,
+          frequency,
+          postcode: trimmedPostcode,
+          fullName: trimmedName,
+          email: trimmedEmail,
+          phone: trimmedPhone,
+          notes: trimmedNotes || 'None provided',
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        setSubmitError(
+          result.message || 'Could not send your quote request. Please try again or call 07780 116220.'
+        );
+        return;
+      }
+
+      setSubmittedQuote({
+        services: selectedServices,
+        propertyType,
+        bedrooms,
+        frequency,
+        postcode: trimmedPostcode,
+        fullName: trimmedName,
+        email: trimmedEmail,
+        phone: trimmedPhone,
+        notes: trimmedNotes,
+      });
+
+      requestAnimationFrame(() => {
+        confirmationRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    } catch {
+      setSubmitError(
+        'Network error while sending your quote. Please check your connection or call 07780 116220.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const resetQuoteForm = () => {
@@ -298,6 +343,7 @@ export default function App() {
     setPhone('');
     setNotes('');
     setErrors({});
+    setSubmitError(null);
     setSubmittedQuote(null);
   };
 
@@ -384,12 +430,12 @@ export default function App() {
                 <div className="flex items-center gap-3">
                   <div className="bg-slate-900 rounded-lg px-2.5 py-1.5 flex items-center justify-center shadow-sm">
                     <span id="logo-fallback-text" className="font-heading font-bold text-white text-sm tracking-wide">
-                      G&amp;G
+                      G&G
                     </span>
                   </div>
                   <div className="leading-tight">
                     <span className="block font-heading font-bold text-slate-950 text-base sm:text-lg tracking-tight group-hover:text-teal-700 transition">
-                      Glisten &amp; Gleam
+                      Glisten & Gleam
                     </span>
                     <span className="block text-[11px] uppercase tracking-wider text-teal-700 font-semibold">
                       Professional Cleaning
@@ -471,10 +517,10 @@ export default function App() {
           className={`${mobileMenuOpen ? '' : 'hidden'} md:hidden bg-white border-t border-slate-200 px-4 pt-3 pb-5 space-y-2 shadow-lg`}
         >
           <a href="#services" onClick={() => setMobileMenuOpen(false)} className="mobile-link block px-3 py-2.5 rounded-lg text-base font-medium text-slate-800 hover:bg-teal-50 hover:text-teal-700">Services</a>
-          <a href="#about" onClick={() => setMobileMenuOpen(false)} className="mobile-link block px-3 py-2.5 rounded-lg text-base font-medium text-slate-800 hover:bg-teal-50 hover:text-teal-700">About Us &amp; Packages</a>
+          <a href="#about" onClick={() => setMobileMenuOpen(false)} className="mobile-link block px-3 py-2.5 rounded-lg text-base font-medium text-slate-800 hover:bg-teal-50 hover:text-teal-700">About Us & Packages</a>
           <a href="#gallery" onClick={() => setMobileMenuOpen(false)} className="mobile-link block px-3 py-2.5 rounded-lg text-base font-medium text-slate-800 hover:bg-teal-50 hover:text-teal-700">Pictures of Our Work</a>
           <a href="#reviews" onClick={() => setMobileMenuOpen(false)} className="mobile-link block px-3 py-2.5 rounded-lg text-base font-medium text-slate-800 hover:bg-teal-50 hover:text-teal-700">Customer Reviews</a>
-          <a href="#contact" onClick={() => setMobileMenuOpen(false)} className="mobile-link block px-3 py-2.5 rounded-lg text-base font-medium text-slate-800 hover:bg-teal-50 hover:text-teal-700">Contact &amp; Location</a>
+          <a href="#contact" onClick={() => setMobileMenuOpen(false)} className="mobile-link block px-3 py-2.5 rounded-lg text-base font-medium text-slate-800 hover:bg-teal-50 hover:text-teal-700">Contact & Location</a>
           <div className="pt-2 border-t border-slate-100 space-y-2">
             <a href="mailto:glistenandgleamcleaning@outlook.com" className="block px-3 py-2 text-sm text-slate-600 truncate">
               Email: glistenandgleamcleaning@outlook.com
@@ -614,7 +660,7 @@ export default function App() {
                     </span>
                   </div>
                   <p className="text-slate-300 text-sm mb-5 leading-relaxed">
-                    Need a one-off deep clean, regular communal maintenance, or exterior window &amp; gutter clearance? Select your services below for a tailored quotation.
+                    Need a one-off deep clean, regular communal maintenance, or exterior window & gutter clearance? Select your services below for a tailored quotation.
                   </p>
                   <div className="space-y-2.5 text-sm">
                     <a
@@ -625,8 +671,8 @@ export default function App() {
                       }}
                       className="group flex items-center justify-between bg-slate-950/60 hover:bg-teal-500/20 border border-slate-700/90 hover:border-teal-400/70 rounded-xl px-4 py-3 text-slate-100 transition-all duration-150 hover:translate-x-0.5"
                     >
-                      <span className="font-medium">Domestic, Communal &amp; Office</span>
-                      <span className="text-teal-300 group-hover:text-teal-200 font-semibold text-xs">Select &rarr;</span>
+                      <span className="font-medium">Domestic, Communal & Office</span>
+                      <span className="text-teal-300 group-hover:text-teal-200 font-semibold text-xs">Select →</span>
                     </a>
                     <a
                       href="#quote"
@@ -636,8 +682,8 @@ export default function App() {
                       }}
                       className="group flex items-center justify-between bg-slate-950/60 hover:bg-amber-500/15 border border-slate-700/90 hover:border-amber-400/60 rounded-xl px-4 py-3 text-slate-100 transition-all duration-150 hover:translate-x-0.5"
                     >
-                      <span className="font-medium">Oven &amp; Carpet Deep Cleaning</span>
-                      <span className="text-amber-300 group-hover:text-amber-200 font-semibold text-xs">Select &rarr;</span>
+                      <span className="font-medium">Oven & Carpet Deep Cleaning</span>
+                      <span className="text-amber-300 group-hover:text-amber-200 font-semibold text-xs">Select →</span>
                     </a>
                     <a
                       href="#quote"
@@ -647,8 +693,8 @@ export default function App() {
                       }}
                       className="group flex items-center justify-between bg-slate-950/60 hover:bg-sky-500/20 border border-slate-700/90 hover:border-sky-400/60 rounded-xl px-4 py-3 text-slate-100 transition-all duration-150 hover:translate-x-0.5"
                     >
-                      <span className="font-medium">Windows, Gutters &amp; Fascias</span>
-                      <span className="text-sky-300 group-hover:text-sky-200 font-semibold text-xs">Select &rarr;</span>
+                      <span className="font-medium">Windows, Gutters & Fascias</span>
+                      <span className="text-sky-300 group-hover:text-sky-200 font-semibold text-xs">Select →</span>
                     </a>
                   </div>
                 </div>
@@ -667,7 +713,7 @@ export default function App() {
                 Pro Cleaning Services in Bristol
               </h2>
               <p className="text-slate-600 text-lg">
-                Every property is different. Explore our core specialist services below—click <strong>&quot;View Details&quot;</strong> on any service or add it directly to your free quote.
+                Every property is different. Explore our core specialist services below—click <strong>"View Details"</strong> on any service or add it directly to your free quote.
               </p>
             </div>
 
@@ -683,7 +729,7 @@ export default function App() {
                         <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                       </svg>
                     </div>
-                    <h3 className="font-heading text-xl font-bold text-slate-950 mb-1.5">Domestic &amp; Commercial Cleaning</h3>
+                    <h3 className="font-heading text-xl font-bold text-slate-950 mb-1.5">Domestic & Commercial Cleaning</h3>
                     <p className="text-xs font-semibold text-teal-700 tracking-wide uppercase mb-3">
                       Includes Regular Communal Cleaning
                     </p>
@@ -694,12 +740,12 @@ export default function App() {
                     {/* Expandable Details */}
                     <div id="details-domestic" className={`service-details ${openDetails['details-domestic'] ? 'open' : ''}`}>
                       <div className="pt-3 pb-4 border-t border-slate-100 text-sm text-slate-600 space-y-2">
-                        <p className="font-semibold text-slate-900">What&apos;s covered:</p>
+                        <p className="font-semibold text-slate-900">What's covered:</p>
                         <ul className="space-y-1.5 list-disc list-inside">
-                          <li><strong>Regular Communal Area Cleaning:</strong> Stairwells, hallways, entrance glass, bin stores &amp; handrails for flats &amp; management companies.</li>
-                          <li><strong>One-Off &amp; End-of-Tenancy Deep Cleans:</strong> Floor-to-ceiling spotless cleans when moving in, moving out, or preparing for sale.</li>
+                          <li><strong>Regular Communal Area Cleaning:</strong> Stairwells, hallways, entrance glass, bin stores & handrails for flats & management companies.</li>
+                          <li><strong>One-Off & End-of-Tenancy Deep Cleans:</strong> Floor-to-ceiling spotless cleans when moving in, moving out, or preparing for sale.</li>
                           <li><strong>Regular Domestic Cleans:</strong> Weekly or fortnightly housekeeping tailored to your needs.</li>
-                          <li><strong>Office &amp; Contract Cleans:</strong> When you finish working, we begin—after-hours cleaning so your business is fresh for the next day.</li>
+                          <li><strong>Office & Contract Cleans:</strong> When you finish working, we begin—after-hours cleaning so your business is fresh for the next day.</li>
                         </ul>
                       </div>
                     </div>
@@ -721,7 +767,7 @@ export default function App() {
                     </svg>
                   </button>
                   <button type="button" onClick={() => preselectService('Domestic / Commercial Cleaning')} className="text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-full shadow-xs hover:shadow transition-all duration-150 active:scale-[0.97] cursor-pointer whitespace-nowrap">
-                    Quote This &rarr;
+                    Quote This →
                   </button>
                 </div>
               </article>
@@ -739,7 +785,7 @@ export default function App() {
                     </div>
                     <h3 className="font-heading text-xl font-bold text-slate-950 mb-1.5">Oven Cleaning</h3>
                     <p className="text-xs font-semibold text-amber-700 tracking-wide uppercase mb-3">
-                      Ovens, Hobs &amp; Extractors
+                      Ovens, Hobs & Extractors
                     </p>
                     <p className="text-slate-600 text-sm leading-relaxed mb-4">
                       Restore your kitchen appliances to a sparkling finish. We tackle baked-on grease, carbon deposits, and burnt-on food inside ovens, hobs, grills, and extractor hoods.
@@ -747,10 +793,10 @@ export default function App() {
 
                     <div id="details-oven" className={`service-details ${openDetails['details-oven'] ? 'open' : ''}`}>
                       <div className="pt-3 pb-4 border-t border-slate-100 text-sm text-slate-600 space-y-2">
-                        <p className="font-semibold text-slate-900">What&apos;s covered:</p>
+                        <p className="font-semibold text-slate-900">What's covered:</p>
                         <ul className="space-y-1.5 list-disc list-inside">
-                          <li>Single ovens, double ovens, range cookers &amp; Agas.</li>
-                          <li>Removable racks, trays, fan plates &amp; inner door glass cleaned thoroughly.</li>
+                          <li>Single ovens, double ovens, range cookers & Agas.</li>
+                          <li>Removable racks, trays, fan plates & inner door glass cleaned thoroughly.</li>
                           <li>Gas/ceramic/induction hobs and extractor filters degreased.</li>
                           <li>Ideal standalone service or paired with a kitchen deep clean / end-of-tenancy.</li>
                         </ul>
@@ -774,7 +820,7 @@ export default function App() {
                     </svg>
                   </button>
                   <button type="button" onClick={() => preselectService('Oven Cleaning')} className="text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-full shadow-xs hover:shadow transition-all duration-150 active:scale-[0.97] cursor-pointer whitespace-nowrap">
-                    Quote This &rarr;
+                    Quote This →
                   </button>
                 </div>
               </article>
@@ -791,7 +837,7 @@ export default function App() {
                     </div>
                     <h3 className="font-heading text-xl font-bold text-slate-950 mb-1.5">Carpet Cleaning</h3>
                     <p className="text-xs font-semibold text-sky-700 tracking-wide uppercase mb-3">
-                      Deep Extraction &amp; Stain Removal
+                      Deep Extraction & Stain Removal
                     </p>
                     <p className="text-slate-600 text-sm leading-relaxed mb-4">
                       Revitalise tired carpets in homes, rented properties, and offices. Our deep hot-water extraction lifts embedded dirt, allergens, traffic-lane marks, and stubborn odours.
@@ -799,7 +845,7 @@ export default function App() {
 
                     <div id="details-carpet" className={`service-details ${openDetails['details-carpet'] ? 'open' : ''}`}>
                       <div className="pt-3 pb-4 border-t border-slate-100 text-sm text-slate-600 space-y-2">
-                        <p className="font-semibold text-slate-900">What&apos;s covered:</p>
+                        <p className="font-semibold text-slate-900">What's covered:</p>
                         <ul className="space-y-1.5 list-disc list-inside">
                           <li>Hot-water extraction deep clean that removes deep-seated grit and dust.</li>
                           <li>Pre-treatment for high-traffic areas, spills, and pet odours.</li>
@@ -826,7 +872,7 @@ export default function App() {
                     </svg>
                   </button>
                   <button type="button" onClick={() => preselectService('Carpet Cleaning')} className="text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-full shadow-xs hover:shadow transition-all duration-150 active:scale-[0.97] cursor-pointer whitespace-nowrap">
-                    Quote This &rarr;
+                    Quote This →
                   </button>
                 </div>
               </article>
@@ -843,19 +889,19 @@ export default function App() {
                     </div>
                     <h3 className="font-heading text-xl font-bold text-slate-950 mb-1.5">Window Cleaning</h3>
                     <p className="text-xs font-semibold text-cyan-700 tracking-wide uppercase mb-3">
-                      Pure-Water Pole &amp; Traditional
+                      Pure-Water Pole & Traditional
                     </p>
                     <p className="text-slate-600 text-sm leading-relaxed mb-4">
-                      Crystal-clear, streak-free windows every time. We clean glass, frames, and sills for houses, flats, and commercial buildings using pure-water reach &amp; wash and traditional methods.
+                      Crystal-clear, streak-free windows every time. We clean glass, frames, and sills for houses, flats, and commercial buildings using pure-water reach & wash and traditional methods.
                     </p>
 
                     <div id="details-window" className={`service-details ${openDetails['details-window'] ? 'open' : ''}`}>
                       <div className="pt-3 pb-4 border-t border-slate-100 text-sm text-slate-600 space-y-2">
-                        <p className="font-semibold text-slate-900">What&apos;s covered:</p>
+                        <p className="font-semibold text-slate-900">What's covered:</p>
                         <ul className="space-y-1.5 list-disc list-inside">
                           <li>Pure-water telescopic pole system reaching upper-storey windows safely from the ground.</li>
                           <li>Traditional interior window cleaning for streak-free inside glass.</li>
-                          <li>Frames, sills, conservatory roofs &amp; porch glazing included as requested.</li>
+                          <li>Frames, sills, conservatory roofs & porch glazing included as requested.</li>
                           <li>Available as a one-off clean or regular 4-weekly / 8-weekly round.</li>
                         </ul>
                       </div>
@@ -878,7 +924,7 @@ export default function App() {
                     </svg>
                   </button>
                   <button type="button" onClick={() => preselectService('Window Cleaning')} className="text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-full shadow-xs hover:shadow transition-all duration-150 active:scale-[0.97] cursor-pointer whitespace-nowrap">
-                    Quote This &rarr;
+                    Quote This →
                   </button>
                 </div>
               </article>
@@ -893,9 +939,9 @@ export default function App() {
                         <path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
                       </svg>
                     </div>
-                    <h3 className="font-heading text-xl font-bold text-slate-950 mb-1.5">Gutter, Fascia &amp; Soffit Cleaning</h3>
+                    <h3 className="font-heading text-xl font-bold text-slate-950 mb-1.5">Gutter, Fascia & Soffit Cleaning</h3>
                     <p className="text-xs font-semibold text-emerald-700 tracking-wide uppercase mb-3">
-                      Clearance &amp; Exterior Wash
+                      Clearance & Exterior Wash
                     </p>
                     <p className="text-slate-600 text-sm leading-relaxed mb-4">
                       Keep your property looking fresh. Do you have mildew growing on your gutters and fascia, or gutters overflowing and blocked with grime? We have all the right tools to make your property look its best once again.
@@ -903,11 +949,11 @@ export default function App() {
 
                     <div id="details-gutter" className={`service-details ${openDetails['details-gutter'] ? 'open' : ''}`}>
                       <div className="pt-3 pb-4 border-t border-slate-100 text-sm text-slate-600 space-y-2">
-                        <p className="font-semibold text-slate-900">What&apos;s covered:</p>
+                        <p className="font-semibold text-slate-900">What's covered:</p>
                         <ul className="space-y-1.5 list-disc list-inside">
-                          <li>Full internal gutter clearance of leaves, moss, and debris to stop overflows &amp; damp.</li>
+                          <li>Full internal gutter clearance of leaves, moss, and debris to stop overflows & damp.</li>
                           <li>Downpipe checks to ensure free-flowing rainwater drainage.</li>
-                          <li>External PVC fascia, soffit, and gutter washing to remove green algae &amp; mildew.</li>
+                          <li>External PVC fascia, soffit, and gutter washing to remove green algae & mildew.</li>
                         </ul>
                       </div>
                     </div>
@@ -929,7 +975,7 @@ export default function App() {
                     </svg>
                   </button>
                   <button type="button" onClick={() => preselectService('Gutter Cleaning')} className="text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-full shadow-xs hover:shadow transition-all duration-150 active:scale-[0.97] cursor-pointer whitespace-nowrap">
-                    Quote This &rarr;
+                    Quote This →
                   </button>
                 </div>
               </article>
@@ -946,10 +992,10 @@ export default function App() {
                     </div>
                     <h3 className="font-heading text-xl font-bold text-white mb-1.5">Need Something Else?</h3>
                     <p className="text-xs font-semibold text-teal-300 tracking-wide uppercase mb-3">
-                      Patios, Valeting &amp; Bespoke Jobs
+                      Patios, Valeting & Bespoke Jobs
                     </p>
                     <p className="text-slate-300 text-sm leading-relaxed mb-4">
-                      Can&apos;t see what you&apos;re looking for? We don&apos;t list everything we do—including <strong>Patio Pressure Washing</strong>, <strong>Kitchen &amp; Bathroom Deep Cleans</strong>, and <strong>Professional Car Valeting</strong>. Feel free to call us or mention it in your quote!
+                      Can't see what you're looking for? We don't list everything we do—including <strong>Patio Pressure Washing</strong>, <strong>Kitchen & Bathroom Deep Cleans</strong>, and <strong>Professional Car Valeting</strong>. Feel free to call us or mention it in your quote!
                     </p>
                   </div>
                 </div>
@@ -959,7 +1005,7 @@ export default function App() {
                     Call 07780 116220
                   </a>
                   <a href="#quote" className="text-sm font-bold bg-gradient-to-r from-teal-400 to-emerald-400 hover:from-teal-300 hover:to-emerald-300 text-slate-950 px-4 py-2 rounded-full shadow-xs hover:shadow transition-all duration-150 whitespace-nowrap">
-                    Ask for a Quote &rarr;
+                    Ask for a Quote →
                   </a>
                 </div>
               </article>
@@ -973,12 +1019,12 @@ export default function App() {
             {/* Why Choose Us / Guarantees */}
             <div className="grid lg:grid-cols-2 gap-12 items-center">
               <div>
-                <span className="text-teal-700 font-bold text-xs uppercase tracking-[0.16em]">Why Choose Glisten &amp; Gleam</span>
+                <span className="text-teal-700 font-bold text-xs uppercase tracking-[0.16em]">Why Choose Glisten & Gleam</span>
                 <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-slate-950 mt-2 mb-5 text-balance">
-                  Friendly Support &amp; Complete Peace of Mind
+                  Friendly Support & Complete Peace of Mind
                 </h2>
                 <p className="text-slate-600 text-base sm:text-lg leading-relaxed mb-6">
-                  Our number 1 aim is to ensure our customers are always happy by providing a high level of service. If something isn&apos;t right, our friendly team are more than happy to help resolve any issues promptly.
+                  Our number 1 aim is to ensure our customers are always happy by providing a high level of service. If something isn't right, our friendly team are more than happy to help resolve any issues promptly.
                 </p>
                 <div className="bg-gradient-to-br from-teal-50/90 to-emerald-50/60 border border-teal-200/80 rounded-2xl p-6 shadow-xs">
                   <div className="flex items-start gap-4">
@@ -1013,7 +1059,7 @@ export default function App() {
                   </p>
                 </div>
                 <div className="p-5 rounded-2xl border border-slate-200 bg-slate-50/80 hover:bg-white hover:border-teal-300 hover:shadow-md transition-all duration-200">
-                  <h4 className="font-heading font-bold text-slate-950 mb-1">Office, Commercial &amp; Communal Contract Clean</h4>
+                  <h4 className="font-heading font-bold text-slate-950 mb-1">Office, Commercial & Communal Contract Clean</h4>
                   <p className="text-sm text-slate-600">
                     We also cover cleans for businesses and communal blocks. When you finish working, we begin! With our after-hours team, we make sure your place of business or residential block is fresh for the next day.
                   </p>
@@ -1095,7 +1141,7 @@ export default function App() {
             <div className="max-w-2xl mx-auto text-center mb-14">
               <span className="text-teal-700 font-bold text-xs uppercase tracking-[0.16em]">Testimonials</span>
               <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-slate-950 mt-2 mb-3 text-balance">
-                Trusted by Homeowners &amp; Businesses Across Bristol
+                Trusted by Homeowners & Businesses Across Bristol
               </h2>
               <p className="text-slate-600">See what our local customers across Bristol and surrounding areas say about our work.</p>
             </div>
@@ -1111,7 +1157,7 @@ export default function App() {
                     <span className="text-xs font-semibold text-teal-700">Verified Local Client</span>
                   </div>
                   <blockquote className="text-slate-700 italic leading-relaxed mb-6">
-                    &ldquo;I have tried other cleaning companies, but this one is certainly the best of them all. It brings efficiency to a new level of simplicity.&rdquo;
+                    “I have tried other cleaning companies, but this one is certainly the best of them all. It brings efficiency to a new level of simplicity.”
                   </blockquote>
                 </div>
                 <div className="pt-4 border-t border-slate-100 flex items-center gap-3">
@@ -1133,7 +1179,7 @@ export default function App() {
                     <span className="text-xs font-semibold text-teal-700">Verified Local Client</span>
                   </div>
                   <blockquote className="text-slate-700 italic leading-relaxed mb-6">
-                    &ldquo;If you are looking for a high quality service, I highly recommend this one. They are the very best in the field, no compromise.&rdquo;
+                    “If you are looking for a high quality service, I highly recommend this one. They are the very best in the field, no compromise.”
                   </blockquote>
                 </div>
                 <div className="pt-4 border-t border-slate-100 flex items-center gap-3">
@@ -1155,7 +1201,7 @@ export default function App() {
                     <span className="text-xs font-semibold text-teal-700">Verified Local Client</span>
                   </div>
                   <blockquote className="text-slate-700 italic leading-relaxed mb-6">
-                    &ldquo;The first time I tried their services, I was very pleased. Everything was so fabulous and easy. I&apos;ll never go back to working with anyone else.&rdquo;
+                    “The first time I tried their services, I was very pleased. Everything was so fabulous and easy. I'll never go back to working with anyone else.”
                   </blockquote>
                 </div>
                 <div className="pt-4 border-t border-slate-100 flex items-center gap-3">
@@ -1501,6 +1547,12 @@ export default function App() {
                     <p id="live-summary-text" className="text-slate-700">{getLiveSummaryText()}</p>
                   </div>
 
+                  {submitError && (
+                    <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+                      {submitError}
+                    </div>
+                  )}
+
                   {/* Submit Button */}
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                     <p className="text-xs text-slate-500">
@@ -1509,9 +1561,10 @@ export default function App() {
                     <button
                       type="submit"
                       id="submit-quote-btn"
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white font-bold px-8 py-4 rounded-full shadow-md shadow-teal-600/20 hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-150 cursor-pointer"
+                      disabled={isSubmitting}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 disabled:opacity-60 disabled:pointer-events-none text-white font-bold px-8 py-4 rounded-full shadow-md shadow-teal-600/20 hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-150 cursor-pointer"
                     >
-                      <span>Submit Quote Request</span>
+                      <span>{isSubmitting ? 'Sending Request...' : 'Submit Quote Request'}</span>
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                       </svg>
@@ -1529,9 +1582,9 @@ export default function App() {
                     </svg>
                   </div>
                   <div>
-                    <h3 className="font-heading text-2xl font-bold text-slate-950 mb-2">Thank You! Your Quote Request is Ready</h3>
+                    <h3 className="font-heading text-2xl font-bold text-slate-950 mb-2">Thank You! Your Quote Request is Sent</h3>
                     <p className="text-slate-600 max-w-lg mx-auto text-sm sm:text-base">
-                      We have received your details and will get back to you as soon as possible. You can also send a direct email copy or call us right away for urgent bookings.
+                      We have sent your details through and will get back to you as soon as possible. You can also send a direct email copy or call us right away for urgent bookings.
                     </p>
                   </div>
 
@@ -1578,9 +1631,9 @@ export default function App() {
               <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-7 sm:p-8 shadow-sm flex flex-col justify-between">
                 <div>
                   <span className="text-teal-700 font-bold text-xs uppercase tracking-[0.16em]">Get in Touch</span>
-                  <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-slate-950 mt-2 mb-4">Contact Glisten &amp; Gleam</h2>
+                  <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-slate-950 mt-2 mb-4">Contact Glisten & Gleam</h2>
                   <p className="text-slate-600 text-sm mb-6">
-                    We&apos;d love to hear from you. Call us now for a FREE quotation or reach out by email—we&apos;ll get back to you as soon as we can.
+                    We'd love to hear from you. Call us now for a FREE quotation or reach out by email—we'll get back to you as soon as we can.
                   </p>
 
                   <div className="space-y-4 text-sm">
@@ -1674,7 +1727,7 @@ export default function App() {
               <h4 className="font-heading font-bold text-white text-sm uppercase tracking-wider mb-4">Quick Links</h4>
               <ul className="space-y-2.5 text-sm">
                 <li><a href="#services" className="hover:text-teal-400 transition">Our Services</a></li>
-                <li><a href="#about" className="hover:text-teal-400 transition">About Us &amp; Packages</a></li>
+                <li><a href="#about" className="hover:text-teal-400 transition">About Us & Packages</a></li>
                 <li><a href="#gallery" className="hover:text-teal-400 transition">Pictures of Our Work</a></li>
                 <li><a href="#reviews" className="hover:text-teal-400 transition">Customer Reviews</a></li>
                 <li><a href="#quote" className="hover:text-teal-400 transition">Request a Free Quote</a></li>
@@ -1683,13 +1736,13 @@ export default function App() {
 
             {/* Services & Areas */}
             <div>
-              <h4 className="font-heading font-bold text-white text-sm uppercase tracking-wider mb-4">Services &amp; Areas</h4>
+              <h4 className="font-heading font-bold text-white text-sm uppercase tracking-wider mb-4">Services & Areas</h4>
               <ul className="space-y-2 text-sm text-slate-400">
-                <li>Domestic, Commercial &amp; Communal</li>
-                <li>Oven, Hob &amp; Extractor Cleaning</li>
+                <li>Domestic, Commercial & Communal</li>
+                <li>Oven, Hob & Extractor Cleaning</li>
                 <li>Carpet Deep Extraction</li>
                 <li>Pure-Water Window Cleaning</li>
-                <li>Gutter, Fascia &amp; Soffit Clearance</li>
+                <li>Gutter, Fascia & Soffit Clearance</li>
                 <li className="pt-1 text-teal-400 font-medium">Bristol and surrounding areas</li>
               </ul>
             </div>
@@ -1712,7 +1765,7 @@ export default function App() {
           </div>
 
           <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-            <p>&copy; <span id="year">{currentYear}</span> Glisten &amp; Gleam Cleaning. All rights reserved.</p>
+            <p>© <span id="year">{currentYear}</span> Glisten & Gleam Cleaning. All rights reserved.</p>
             <p>Professional Cleaning Services in Bristol and surrounding areas</p>
           </div>
         </div>
