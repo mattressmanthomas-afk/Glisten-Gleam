@@ -38,10 +38,10 @@ export const BUSINESS_INFO = {
   email: 'glistenandgleamcleaning@outlook.com',
   address: '13 Soundwell Rd, Staple Hill, Bristol, BS16 4QG',
   logoSmall:
-    'https://irp.cdn-website.com//83b0561c/dms3rep/multi/opt/Glisten+%26+Gleam+logo+2-7c448eb6-150w.png',
+logoSmall: 
+    resolveAssetPath('/images/logo.jpg'),
   logoHero:
-    'https://irp.cdn-website.com//83b0561c/dms3rep/multi/opt/Glisten+%26+Gleam+logo+3-1114w.png',
-};
+resolveAssetPath('/images/logo.jpg'),};
 
 /**
  * Resolves `/images/...` cleanly whether hosted at root domain `/`
