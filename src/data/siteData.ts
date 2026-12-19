@@ -29,20 +29,6 @@ export interface ServiceDetail {
   badgeText: string;
 }
 
-export const BUSINESS_INFO = {
-  name: 'Glisten & Gleam Cleaning',
-  shortName: 'Glisten & Gleam',
-  tagline: 'Cleaning Services Bristol',
-  phoneDisplay: '07780 116220',
-  phoneHref: 'tel:07780116220',
-  email: 'glistenandgleamcleaning@outlook.com',
-  address: '13 Soundwell Rd, Staple Hill, Bristol, BS16 4QG',
-  logoSmall:
-logoSmall: 
-    resolveAssetPath('/images/logo.jpg'),
-  logoHero:
-resolveAssetPath('/images/logo.jpg'),};
-
 /**
  * Resolves `/images/...` cleanly whether hosted at root domain `/`
  * or a GitHub Pages subpath like `/repo-name/`.
@@ -51,6 +37,18 @@ export function resolveAssetPath(path: string): string {
   const base = import.meta.env.BASE_URL || '/';
   return `${base}${path.replace(/^\//, '')}`;
 }
+
+export const BUSINESS_INFO = {
+  name: 'Glisten & Gleam Cleaning',
+  shortName: 'Glisten & Gleam',
+  tagline: 'Cleaning Services Bristol',
+  phoneDisplay: '07780 116220',
+  phoneHref: 'tel:07780116220',
+  email: 'glistenandgleamcleaning@outlook.com',
+  address: '13 Soundwell Rd, Staple Hill, Bristol, BS16 4QG',
+  logoSmall: resolveAssetPath('/images/logo.jpg'),
+  logoHero: resolveAssetPath('/images/logo.jpg'),
+};
 
 export const GALLERY_ITEMS: GalleryItem[] = [
   {
