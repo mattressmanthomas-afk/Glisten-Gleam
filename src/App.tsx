@@ -269,24 +269,17 @@ export function App() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between h-20 md:h-24">
             {/* Brand Logo */}
+           {/* Brand Logo */}
             <button
               type="button"
               onClick={() => navigateToHomeSection()}
-              className="flex items-center gap-3 group text-left cursor-pointer"
+              className="flex items-center group cursor-pointer"
             >
               <img
                 src={BUSINESS_INFO.logoSmall}
                 alt="Glisten & Gleam Cleaning Logo"
                 className="h-12 md:h-16 w-auto object-contain"
               />
-              <div className="leading-tight">
-                <span className="block font-heading font-bold text-slate-900 text-base sm:text-lg tracking-tight group-hover:text-teal-700 transition">
-                  {BUSINESS_INFO.shortName}
-                </span>
-                <span className="block text-[11px] uppercase tracking-wider text-teal-700 font-semibold">
-                  {BUSINESS_INFO.tagline}
-                </span>
-              </div>
             </button>
 
             {/* Desktop Navbar */}
