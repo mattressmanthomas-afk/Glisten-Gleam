@@ -16,7 +16,7 @@ export const CommunalCleaningPage: React.FC<CommunalCleaningPageProps> = ({
   onRequestProposal,
   onBackHome,
 }) => {
-  const heroImage = resolveAssetPath('/images/communal-cleaning.jpeg');
+  const heroImage = resolveAssetPath('public/assets/aistudio/public/images/communal-area-cleaning.jpeg');
 
   return (
     <div className="bg-white">
