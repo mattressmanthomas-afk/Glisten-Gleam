@@ -153,10 +153,29 @@ export function App() {
     }
 
     setFormErrors(errs);
-    if (Object.keys(errs).length > 0) return;
+    if (Object.keys(errs).length > 0) {
+      setSubmitError('Please check the highlighted required fields above.');
+      return;
+    }
 
     setIsSubmitting(true);
     setSubmitError('');
+
+    const payload = {
+      access_key: '2e077980-e583-4414-a9cc-833ee531d04b',
+      subject: `New Quote Request - ${quoteData.fullName} (${quoteData.postcode})`,
+      from_name: 'Glisten & Gleam Website',
+      replyto: quoteData.email,
+      'Services Selected': quoteData.services.join(', '),
+      'Property Type': quoteData.propertyType,
+      Bedrooms: quoteData.bedrooms,
+      Frequency: quoteData.frequency,
+      'UK Postcode': quoteData.postcode,
+      'Customer Name': quoteData.fullName,
+      'Customer Email': quoteData.email,
+      'Phone Number': quoteData.phone,
+      'Additional Notes': quoteData.notes || 'None provided',
+    };
 
     try {
       const response = await fetch('https://api.web3forms.com/submit', {
@@ -165,34 +184,26 @@ export function App() {
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
-        body: JSON.stringify({
-          access_key: '9e7bf7b6-bda8-40b6-b905-565a657f9874',
-          subject: `New Quote Request - ${quoteData.fullName} (${quoteData.postcode})`,
-          from_name: 'Glisten & Gleam Website',
-          services: quoteData.services.join(', '),
-          property_type: quoteData.propertyType,
-          bedrooms: quoteData.bedrooms,
-          frequency: quoteData.frequency,
-          postcode: quoteData.postcode,
-          name: quoteData.fullName,
-          email: quoteData.email,
-          phone: quoteData.phone,
-          notes: quoteData.notes || 'None provided',
-        }),
+        body: JSON.stringify(payload),
       });
 
       const result = await response.json();
-      if (!result.success) {
-        throw new Error(result.message || 'Submission failed');
+      console.log('Web3Forms response:', result);
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || 'Web3Forms rejected the submission.');
       }
 
       setSubmittedQuote(quoteData);
       window.setTimeout(() => {
         document.getElementById('quote')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 50);
-    } catch {
+    } catch (err) {
+      console.error('Quote form error:', err);
       setSubmitError(
-        'Sorry, we could not send your request right now. Please call us or email us directly.'
+        err instanceof Error
+          ? `Could not send: ${err.message}`
+          : 'Sorry, we could not send your request right now. Please call us or email us directly.'
       );
     } finally {
       setIsSubmitting(false);
