@@ -47,7 +47,7 @@ export const BUSINESS_INFO = {
   email: 'glistenandgleamcleaning@outlook.com',
   address: '13 Soundwell Rd, Staple Hill, Bristol, BS16 4QG',
   logoSmall: resolveAssetPath('/assets/aistudio/logo.jpg'),
-const heroImage = resolveAssetPath('/assets/aistudio/public/images/communal-cleaning.jpeg');
+  logoHero: resolveAssetPath('/assets/aistudio/logo.jpg'),
 };
 
 export const GALLERY_ITEMS: GalleryItem[] = [
