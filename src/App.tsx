@@ -51,6 +51,8 @@ export function App() {
   const [quoteData, setQuoteData] = useState<QuoteFormData>(INITIAL_QUOTE);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [submittedQuote, setSubmittedQuote] = useState<QuoteFormData | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   // Sync route on browser back/forward or manual hash change
   useEffect(() => {
@@ -78,6 +80,7 @@ export function App() {
 
     if (preselect) {
       setSubmittedQuote(null);
+      setSubmitError('');
       setQuoteData((prev) => ({
         ...prev,
         services: prev.services.includes(preselect)
@@ -125,7 +128,7 @@ export function App() {
     setQuoteData((prev) => ({ ...prev, postcode: val }));
   };
 
-  const handleQuoteSubmit = (e: React.FormEvent) => {
+  const handleQuoteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const errs: Record<string, string> = {};
 
@@ -152,19 +155,48 @@ export function App() {
     setFormErrors(errs);
     if (Object.keys(errs).length > 0) return;
 
-    /*
-     * Optional webhook hook (Formspree / Google Apps Script):
-     * fetch('YOUR_ENDPOINT_URL', {
-     *   method: 'POST',
-     *   headers: { 'Content-Type': 'application/json' },
-     *   body: JSON.stringify(quoteData),
-     * });
-     */
+    setIsSubmitting(true);
+    setSubmitError('');
 
-    setSubmittedQuote(quoteData);
-    window.setTimeout(() => {
-      document.getElementById('quote')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 50);
+    try {
+      const response = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          access_key: '9e7bf7b6-bda8-40b6-b905-565a657f9874',
+          subject: `New Quote Request - ${quoteData.fullName} (${quoteData.postcode})`,
+          from_name: 'Glisten & Gleam Website',
+          services: quoteData.services.join(', '),
+          property_type: quoteData.propertyType,
+          bedrooms: quoteData.bedrooms,
+          frequency: quoteData.frequency,
+          postcode: quoteData.postcode,
+          name: quoteData.fullName,
+          email: quoteData.email,
+          phone: quoteData.phone,
+          notes: quoteData.notes || 'None provided',
+        }),
+      });
+
+      const result = await response.json();
+      if (!result.success) {
+        throw new Error(result.message || 'Submission failed');
+      }
+
+      setSubmittedQuote(quoteData);
+      window.setTimeout(() => {
+        document.getElementById('quote')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 50);
+    } catch {
+      setSubmitError(
+        'Sorry, we could not send your request right now. Please call us or email us directly.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const buildMailtoLink = (data: QuoteFormData) => {
@@ -347,557 +379,6 @@ export function App() {
               Reviews
             </button>
             <button type="button" onClick={() => navigateToHomeSection('contact')} className="block w-full text-left px-3 py-2.5 rounded-lg text-base font-medium text-slate-800 hover:bg-teal-50 hover:text-teal-700">
-              Contact &amp; Location
+              Contact & Location
             </button>
-            <div className="pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() =>
-                  navigateToHomeSection(
-                    'quote',
-                    route === 'communal' ? 'Regular Communal Cleaning' : undefined
-                  )
-                }
-                className="block w-full text-center bg-teal-600 hover:bg-teal-700 text-white font-semibold py-3 rounded-full shadow"
-              >
-                {route === 'communal' ? 'Request Communal Proposal' : 'Get a Free Quote'}
-              </button>
-            </div>
-          </div>
-        )}
-      </header>
-
-      {/* ==================== PAGE CONTENT ==================== */}
-      <main className="flex-1">
-        {route === 'communal' ? (
-          <CommunalCleaningPage
-            onRequestProposal={() =>
-              navigateToHomeSection('quote', 'Regular Communal Cleaning')
-            }
-            onBackHome={() => navigateToHomeSection()}
-          />
-        ) : (
-          <>
-            {/* HERO */}
-            <section
-              className="relative overflow-hidden text-white py-16 md:py-24"
-              style={{
-                backgroundColor: '#0f172a',
-                backgroundImage:
-                  'radial-gradient(at 80% 10%, rgba(13, 148, 136, 0.28) 0px, transparent 50%), radial-gradient(at 10% 85%, rgba(2, 132, 199, 0.22) 0px, transparent 50%)',
-              }}
-            >
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-12 items-center">
-                <div className="lg:col-span-7 text-center lg:text-left">
-                  <div className="inline-flex items-center gap-2 bg-teal-500/15 border border-teal-400/30 text-teal-300 text-xs sm:text-sm font-semibold px-4 py-1.5 rounded-full mb-6">
-                    <span className="w-2 h-2 rounded-full bg-teal-400 animate-pulse" />
-                    Serving Bristol, South Wales, Staple Hill, Kingswood &amp; Keynsham
-                  </div>
-                  <h1 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight text-white mb-6">
-                    We Take Pride in Providing a{' '}
-                    <span className="text-teal-400">High-Level Cleaning Service</span> in Bristol
-                  </h1>
-                  <p className="text-lg sm:text-xl text-slate-300 max-w-2xl mx-auto lg:mx-0 mb-8 leading-relaxed">
-                    From regular domestic, communal, and commercial cleans to specialist oven, carpet, pure-water window, and gutter cleaning—our trusted team keeps your property spotless.
-                  </p>
-                  <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
-                    <button
-                      type="button"
-                      onClick={() => navigateToHomeSection('quote')}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-base px-8 py-4 rounded-full shadow-lg shadow-teal-500/20 transition cursor-pointer"
-                    >
-                      Request a Free Quote &rarr;
-                    </button>
-                    <button
-                      type="button"
-                      onClick={navigateToCommunal}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/15 border border-white/20 text-white font-semibold text-base px-7 py-4 rounded-full transition cursor-pointer"
-                    >
-                      Communal Cleaning
-                    </button>
-                  </div>
-                </div>
-
-                <div className="lg:col-span-5">
-                  <div className="bg-slate-800/70 backdrop-blur border border-slate-700 rounded-3xl p-6 sm:p-8 shadow-2xl">
-                    <div className="bg-slate-900/90 rounded-2xl p-6 mb-6 flex items-center justify-center border border-slate-700/70">
-                      <img
-                        src={BUSINESS_INFO.logoHero}
-                        alt="Glisten & Gleam Cleaning Bristol"
-                        className="max-h-40 w-auto object-contain"
-                      />
-                    </div>
-                    <h2 className="font-heading font-bold text-xl text-white mb-2">
-                      Fast, Friendly Bristol Quotes
-                    </h2>
-                    <p className="text-slate-300 text-sm mb-4">
-                      Choose a service below or call{' '}
-                      <a href={BUSINESS_INFO.phoneHref} className="text-teal-300 font-semibold hover:underline">
-                        {BUSINESS_INFO.phoneDisplay}
-                      </a>
-                      .
-                    </p>
-                    <button
-                      type="button"
-                      onClick={navigateToCommunal}
-                      className="w-full flex items-center justify-between bg-teal-600/20 hover:bg-teal-600/30 border border-teal-500/40 rounded-xl px-4 py-3 text-teal-200 text-sm font-semibold transition cursor-pointer"
-                    >
-                      <span>Communal &amp; Block Management</span>
-                      <span>Explore &rarr;</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* SERVICES */}
-            <section id="services" className="py-16 md:py-24 bg-slate-50">
-              <div className="max-w-7xl mx-auto px-4 sm:px-6">
-                <div className="max-w-3xl mx-auto text-center mb-14">
-                  <span className="text-teal-700 font-semibold text-sm uppercase tracking-wider">
-                    What We Provide
-                  </span>
-                  <h2 className="font-heading text-3xl sm:text-4xl font-bold text-slate-900 mt-2 mb-4">
-                    Pro Cleaning Services in Bristol
-                  </h2>
-                  <p className="text-slate-600 text-lg">
-                    Explore our core services below or add them directly to your free quotation.
-                  </p>
-                </div>
-
-                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-7">
-                  {CORE_SERVICES.map((service) => {
-                    const isOpen = expandedService === service.id;
-                    return (
-                      <article
-                        key={service.id}
-                        className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between p-6 sm:p-7"
-                      >
-                        <div>
-                          <h3 className="font-heading text-xl font-bold text-slate-900 mb-2">
-                            {service.title}
-                          </h3>
-                          <span
-                            className={`inline-block text-xs font-semibold ${service.badgeBg} ${service.badgeText} px-2.5 py-0.5 rounded-full mb-3`}
-                          >
-                            {service.badge}
-                          </span>
-                          <p className="text-slate-600 text-sm leading-relaxed mb-4">
-                            {service.summary}
-                          </p>
-                          {isOpen && (
-                            <ul className="pt-3 pb-4 border-t border-slate-100 text-sm text-slate-600 space-y-1.5 list-disc list-inside">
-                              {service.points.map((pt) => (
-                                <li key={pt}>{pt}</li>
-                              ))}
-                            </ul>
-                          )}
-                        </div>
-                        <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
-                          <button
-                            type="button"
-                            onClick={() => setExpandedService(isOpen ? null : service.id)}
-                            className="text-sm font-semibold text-slate-700 hover:text-teal-700 cursor-pointer"
-                          >
-                            {isOpen ? 'Hide Details' : 'View Details'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => navigateToHomeSection('quote', service.quoteValue)}
-                            className="text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-full transition cursor-pointer"
-                          >
-                            Quote This &rarr;
-                          </button>
-                        </div>
-                      </article>
-                    );
-                  })}
-
-                  {/* Communal Spotlight Card */}
-                  <article className="bg-slate-900 text-white rounded-2xl border border-slate-800 shadow-sm flex flex-col justify-between p-6 sm:p-7">
-                    <div>
-                      <span className="inline-block text-xs font-semibold bg-teal-500/20 text-teal-300 px-2.5 py-0.5 rounded-full mb-3">
-                        For Property &amp; Block Managers
-                      </span>
-                      <h3 className="font-heading text-xl font-bold text-white mb-2">
-                        Communal Area Cleaning
-                      </h3>
-                      <p className="text-slate-300 text-sm leading-relaxed mb-4">
-                        Scheduled HMO, flat, and block maintenance across Bristol &amp; South Wales with live timestamped logging and mandatory same-day photo proof.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={navigateToCommunal}
-                      className="w-full text-center text-sm font-bold bg-teal-500 hover:bg-teal-400 text-slate-950 px-5 py-3 rounded-full transition cursor-pointer"
-                    >
-                      Explore Communal Cleaning &rarr;
-                    </button>
-                  </article>
-                </div>
-              </div>
-            </section>
-
-            {/* NEW GALLERY SECTION */}
-            <GallerySection onNavigateCommunal={navigateToCommunal} />
-
-            {/* NEW REVIEWS SECTION */}
-            <ReviewsSection />
-
-            {/* QUOTE FORM SECTION */}
-            <section id="quote" className="py-16 md:py-24 bg-white">
-              <div className="max-w-5xl mx-auto px-4 sm:px-6">
-                <div className="text-center max-w-2xl mx-auto mb-12">
-                  <span className="text-teal-700 font-semibold text-sm uppercase tracking-wider">
-                    Free No-Obligation Estimate
-                  </span>
-                  <h2 className="font-heading text-3xl sm:text-4xl font-bold text-slate-900 mt-2 mb-3">
-                    Request a Free Quote
-                  </h2>
-                  <p className="text-slate-600">
-                    Tell us which services you need. Prefer to chat? Call us on{' '}
-                    <a href={BUSINESS_INFO.phoneHref} className="font-semibold text-teal-700 hover:underline">
-                      {BUSINESS_INFO.phoneDisplay}
-                    </a>
-                    .
-                  </p>
-                </div>
-
-                <div className="bg-slate-50 border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-sm">
-                  {submittedQuote ? (
-                    <div className="text-center py-6 space-y-6">
-                      <div className="w-16 h-16 rounded-full bg-teal-100 text-teal-700 flex items-center justify-center mx-auto">
-                        <svg className="w-8 h-8" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                      </div>
-                      <h3 className="font-heading text-2xl font-bold text-slate-900">
-                        Thank You! Your Quote Request is Ready
-                      </h3>
-                      <div className="bg-white border border-slate-200 rounded-2xl p-6 text-left max-w-xl mx-auto text-sm space-y-2 shadow-sm">
-                        <p><strong>Services:</strong> {submittedQuote.services.join(', ')}</p>
-                        <p><strong>Property Type:</strong> {submittedQuote.propertyType}</p>
-                        <p><strong>Bedrooms:</strong> {submittedQuote.bedrooms}</p>
-                        <p><strong>Frequency:</strong> {submittedQuote.frequency}</p>
-                        <p><strong>Postcode:</strong> {submittedQuote.postcode}</p>
-                        <p><strong>Name:</strong> {submittedQuote.fullName}</p>
-                        <p><strong>Email:</strong> {submittedQuote.email}</p>
-                        <p><strong>Phone:</strong> {submittedQuote.phone}</p>
-                        <p><strong>Notes:</strong> {submittedQuote.notes || 'None provided'}</p>
-                      </div>
-                      <div className="flex flex-col sm:flex-row justify-center gap-3">
-                        <a
-                          href={buildMailtoLink(submittedQuote)}
-                          className="inline-flex items-center justify-center bg-teal-600 hover:bg-teal-700 text-white font-semibold px-6 py-3 rounded-full transition"
-                        >
-                          Send via Your Email App
-                        </a>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSubmittedQuote(null);
-                            setQuoteData(INITIAL_QUOTE);
-                          }}
-                          className="inline-flex items-center justify-center bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold px-6 py-3 rounded-full transition cursor-pointer"
-                        >
-                          Submit Another Request
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <form onSubmit={handleQuoteSubmit} noValidate className="space-y-8">
-                      {/* Services Multi-Select */}
-                      <div>
-                        <label className="block font-heading font-bold text-slate-900 text-lg mb-3">
-                          1. Select Services Needed <span className="text-rose-600">*</span>
-                        </label>
-                        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                          {QUOTE_SERVICE_OPTIONS.map((opt) => {
-                            const checked = quoteData.services.includes(opt.value);
-                            return (
-                              <label
-                                key={opt.value}
-                                className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition ${
-                                  checked
-                                    ? 'border-teal-600 bg-teal-50/70 ring-1 ring-teal-500'
-                                    : 'border-slate-200 bg-white hover:border-teal-400'
-                                }`}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  onChange={() => toggleServiceSelection(opt.value)}
-                                  className="mt-1 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500"
-                                />
-                                <div>
-                                  <span className="block font-semibold text-slate-900 text-sm">
-                                    {opt.label}
-                                  </span>
-                                  <span className="block text-xs text-slate-500">
-                                    {opt.hint}
-                                  </span>
-                                </div>
-                              </label>
-                            );
-                          })}
-                        </div>
-                        {formErrors.services && (
-                          <p className="text-rose-600 text-xs font-medium mt-2">{formErrors.services}</p>
-                        )}
-                      </div>
-
-                      {/* Property Details */}
-                      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div>
-                          <label className="block text-sm font-medium text-slate-700 mb-1.5">Property Type *</label>
-                          <select
-                            value={quoteData.propertyType}
-                            onChange={(e) => setQuoteData({ ...quoteData, propertyType: e.target.value })}
-                            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-teal-500"
-                          >
-                            <option value="">Select type...</option>
-                            <option value="House">House</option>
-                            <option value="Flat/Apartment">Flat / Apartment</option>
-                            <option value="Communal Block">Communal Block</option>
-                            <option value="Commercial Premises">Commercial Premises</option>
-                          </select>
-                          {formErrors.propertyType && <p className="text-rose-600 text-xs mt-1">{formErrors.propertyType}</p>}
-                        </div>
-
-                        <div>
-                          <label className="block text-sm font-medium text-slate-700 mb-1.5">Bedrooms *</label>
-                          <select
-                            value={quoteData.bedrooms}
-                            onChange={(e) => setQuoteData({ ...quoteData, bedrooms: e.target.value })}
-                            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-teal-500"
-                          >
-                            <option value="">Select...</option>
-                            <option value="Studio">Studio</option>
-                            <option value="1">1 Bedroom</option>
-                            <option value="2">2 Bedrooms</option>
-                            <option value="3">3 Bedrooms</option>
-                            <option value="4">4 Bedrooms</option>
-                            <option value="5+">5+ Bedrooms</option>
-                            <option value="N/A (Commercial)">N/A (Commercial / Block)</option>
-                          </select>
-                          {formErrors.bedrooms && <p className="text-rose-600 text-xs mt-1">{formErrors.bedrooms}</p>}
-                        </div>
-
-                        <div>
-                          <label className="block text-sm font-medium text-slate-700 mb-1.5">Frequency *</label>
-                          <select
-                            value={quoteData.frequency}
-                            onChange={(e) => setQuoteData({ ...quoteData, frequency: e.target.value })}
-                            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-teal-500"
-                          >
-                            <option value="">Select...</option>
-                            <option value="One-off">One-off</option>
-                            <option value="Weekly">Weekly</option>
-                            <option value="Fortnightly">Fortnightly</option>
-                            <option value="Monthly">Monthly</option>
-                          </select>
-                          {formErrors.frequency && <p className="text-rose-600 text-xs mt-1">{formErrors.frequency}</p>}
-                        </div>
-
-                        <div>
-                          <label className="block text-sm font-medium text-slate-700 mb-1.5">UK Postcode *</label>
-                          <input
-                            type="text"
-                            value={quoteData.postcode}
-                            onChange={(e) => handlePostcodeChange(e.target.value)}
-                            maxLength={8}
-                            placeholder="BS16 4QG"
-                            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm uppercase outline-none focus:border-teal-500"
-                          />
-                          {formErrors.postcode && <p className="text-rose-600 text-xs mt-1">{formErrors.postcode}</p>}
-                        </div>
-                      </div>
-
-                      {/* Contact Details */}
-                      <div className="grid sm:grid-cols-3 gap-4">
-                        <div>
-                          <label className="block text-sm font-medium text-slate-700 mb-1.5">Full Name *</label>
-                          <input
-                            type="text"
-                            value={quoteData.fullName}
-                            onChange={(e) => setQuoteData({ ...quoteData, fullName: e.target.value })}
-                            placeholder="Your full name"
-                            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-teal-500"
-                          />
-                          {formErrors.fullName && <p className="text-rose-600 text-xs mt-1">{formErrors.fullName}</p>}
-                        </div>
-
-                        <div>
-                          <label className="block text-sm font-medium text-slate-700 mb-1.5">Email Address *</label>
-                          <input
-                            type="email"
-                            value={quoteData.email}
-                            onChange={(e) => setQuoteData({ ...quoteData, email: e.target.value })}
-                            placeholder="you@example.co.uk"
-                            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-teal-500"
-                          />
-                          {formErrors.email && <p className="text-rose-600 text-xs mt-1">{formErrors.email}</p>}
-                        </div>
-
-                        <div>
-                          <label className="block text-sm font-medium text-slate-700 mb-1.5">Phone Number *</label>
-                          <input
-                            type="tel"
-                            value={quoteData.phone}
-                            onChange={(e) => setQuoteData({ ...quoteData, phone: e.target.value })}
-                            placeholder="07700 900123"
-                            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-teal-500"
-                          />
-                          {formErrors.phone && <p className="text-rose-600 text-xs mt-1">{formErrors.phone}</p>}
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1.5">Additional Notes (Optional)</label>
-                        <textarea
-                          rows={3}
-                          value={quoteData.notes}
-                          onChange={(e) => setQuoteData({ ...quoteData, notes: e.target.value })}
-                          placeholder="Number of communal blocks, parking details, preferred days, or specific cleaning requirements..."
-                          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-teal-500"
-                        />
-                      </div>
-
-                      <div className="flex justify-end">
-                        <button
-                          type="submit"
-                          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-teal-600 hover:bg-teal-700 text-white font-bold px-8 py-4 rounded-full shadow-md transition cursor-pointer"
-                        >
-                          Submit Quote Request
-                        </button>
-                      </div>
-                    </form>
-                  )}
-                </div>
-              </div>
-            </section>
-
-            {/* CONTACT & MAP */}
-            <section id="contact" className="py-16 bg-slate-50 border-t border-slate-200">
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-8 items-stretch">
-                <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-8 shadow-sm">
-                  <h2 className="font-heading text-2xl font-bold text-slate-900 mb-4">Contact Glisten &amp; Gleam</h2>
-                  <div className="space-y-4 text-sm">
-                    <p>
-                      <strong className="block text-xs uppercase text-slate-500">Phone</strong>
-                      <a href={BUSINESS_INFO.phoneHref} className="font-bold text-slate-900 text-base hover:text-teal-700">
-                        {BUSINESS_INFO.phoneDisplay}
-                      </a>
-                    </p>
-                    <p>
-                      <strong className="block text-xs uppercase text-slate-500">Email</strong>
-                      <a href={`mailto:${BUSINESS_INFO.email}`} className="font-semibold text-slate-900 break-all hover:text-teal-700">
-                        {BUSINESS_INFO.email}
-                      </a>
-                    </p>
-                    <p>
-                      <strong className="block text-xs uppercase text-slate-500">Address</strong>
-                      {BUSINESS_INFO.address}
-                    </p>
-                  </div>
-                </div>
-                <div className="lg:col-span-7 rounded-2xl overflow-hidden border border-slate-200 min-h-[300px]">
-                  <iframe
-                    title="Glisten & Gleam Cleaning Bristol Location"
-                    className="w-full h-full min-h-[300px] border-0"
-                    loading="lazy"
-                    src="https://www.openstreetmap.org/export/embed.html?bbox=-2.5367%2C51.4652%2C-2.4767%2C51.4952&layer=mapnik&marker=51.4802235%2C-2.5067315"
-                  />
-                </div>
-              </div>
-            </section>
-          </>
-        )}
-      </main>
-
-      {/* ==================== FOOTER ==================== */}
-      <footer className="bg-slate-950 text-slate-300 pt-14 pb-8 border-t border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-10 pb-10 border-b border-slate-800">
-            <div>
-              <img
-                src={BUSINESS_INFO.logoSmall}
-                alt="Glisten & Gleam Cleaning"
-                className="h-10 w-auto mb-4"
-              />
-              <p className="text-sm text-slate-400 leading-relaxed">
-                High-level domestic, commercial, and communal cleaning across Bristol &amp; South Wales. £2 million Public Liability cover.
-              </p>
-            </div>
-
-            <div>
-              <h4 className="font-heading font-bold text-white text-sm uppercase tracking-wider mb-4">Quick Links</h4>
-              <ul className="space-y-2.5 text-sm">
-                <li>
-                  <button type="button" onClick={() => navigateToHomeSection('services')} className="hover:text-teal-400 transition cursor-pointer">
-                    Our Services
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={navigateToCommunal} className="text-teal-300 hover:text-teal-200 font-medium transition cursor-pointer">
-                    Communal Cleaning
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => navigateToHomeSection('gallery')} className="hover:text-teal-400 transition cursor-pointer">
-                    Our Work
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => navigateToHomeSection('reviews')} className="hover:text-teal-400 transition cursor-pointer">
-                    Customer Reviews
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => navigateToHomeSection('quote')} className="hover:text-teal-400 transition cursor-pointer">
-                    Request a Free Quote
-                  </button>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-heading font-bold text-white text-sm uppercase tracking-wider mb-4">Services &amp; Areas</h4>
-              <ul className="space-y-2 text-sm text-slate-400">
-                <li>Domestic &amp; Commercial Cleaning</li>
-                <li>Communal &amp; Block Management</li>
-                <li>Oven, Carpet &amp; Window Cleaning</li>
-                <li>Gutter, Fascia &amp; Soffit Clearance</li>
-                <li className="pt-1 text-teal-400 font-medium">Bristol &amp; South Wales</li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-heading font-bold text-white text-sm uppercase tracking-wider mb-4">Contact Us</h4>
-              <address className="not-italic text-sm space-y-2 text-slate-400">
-                <p>13 Soundwell Rd<br />Staple Hill, Bristol<br />BS16 4QG</p>
-                <p>
-                  <a href={BUSINESS_INFO.phoneHref} className="text-white font-semibold hover:text-teal-400 transition">
-                    {BUSINESS_INFO.phoneDisplay}
-                  </a>
-                </p>
-                <p>
-                  <a href={`mailto:${BUSINESS_INFO.email}`} className="hover:text-teal-400 transition break-all">
-                    {BUSINESS_INFO.email}
-                  </a>
-                </p>
-              </address>
-            </div>
-          </div>
-
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-            <p>&copy; {new Date().getFullYear()} {BUSINESS_INFO.name}. All rights reserved.</p>
-            <p>Bristol &amp; South Wales Cleaning Specialists</p>
-          </div>
-        </div>
-      </footer>
-    </div>
-  );
-}
-
-export default App;
+            <div className="pt-
