@@ -47,48 +47,48 @@ export const BUSINESS_INFO = {
   email: 'glistenandgleamcleaning@outlook.com',
   address: '13 Soundwell Rd, Staple Hill, Bristol, BS16 4QG',
   logoSmall: resolveAssetPath('/assets/aistudio/logo.jpg'),
-logoHero: resolveAssetPath('/assets/aistudio/logo.jpg'),
+const heroImage = resolveAssetPath('/assets/aistudio/public/images/communal-cleaning.jpeg');
 };
 
 export const GALLERY_ITEMS: GalleryItem[] = [
   {
     id: 'window-cleaning',
-    image: '/images/window-cleaning.jpeg',
+    image: '/assets/aistudio/public/images/window-cleaning.jpeg',
     title: 'Pure-Water Window Cleaning',
     description:
       'Safe, ground-level reach-and-wash pure-water systems leaving upper-storey glass, frames, and sills crystal clear and streak-free.',
   },
   {
     id: 'commercial-cleaning',
-    image: '/images/commercial-cleaning.jpeg',
+    image: '/assets/aistudio/public/images/commercial-cleaning.jpeg',
     title: 'Commercial & Office Cleaning',
     description:
       'Thorough workplace sanitisation, desk disinfection, and contract maintenance tailored to keep Bristol businesses spotless.',
   },
   {
     id: 'carpet-cleaning',
-    image: '/images/carpet-cleaning.jpeg',
+    image: '/assets/aistudio/public/images/carpet-cleaning.jpeg',
     title: 'Deep Carpet Extraction',
     description:
       'High-powered hot-water extraction that lifts embedded dirt, allergens, and stains to revitalise residential and commercial carpets.',
   },
   {
     id: 'gutter-cleaning',
-    image: '/images/gutter-cleaning.jpeg',
+    image: '/assets/aistudio/public/images/gutter-cleaning.jpeg',
     title: 'Gutter, Fascia & Soffit Clearance',
     description:
       'High-reach vacuum clearance of leaves, moss, and debris, plus exterior PVC fascia washing to prevent overflows and damp.',
   },
   {
     id: 'domestic-cleaning',
-    image: '/images/domestic-cleaning.jpeg',
+    image: '/assets/aistudio/public/images/domestic-cleaning.jpeg',
     title: 'Domestic & Deep Home Cleaning',
     description:
       'Tailored weekly, fortnightly, or one-off deep cleans covering kitchens, bathrooms, and end-of-tenancy preparations.',
   },
   {
     id: 'communal-cleaning',
-    image: '/images/communal-cleaning.jpeg',
+    image: '/assets/aistudio/public/images/communal-cleaning.jpeg',
     title: 'Communal Area & Block Management Cleaning',
     description:
       'Reliable, logged communal cleaning for HMOs, flats, and property management agencies across Bristol & South Wales.',
