@@ -466,7 +466,7 @@ export function App() {
                     <div className="mb-6 flex items-center justify-center overflow-hidden rounded-2xl bg-slate-900">
                       <video
                         ref={videoRef}
-                        src="./video_1.mp4"
+                       src={`${import.meta.env.BASE_URL}video_1.mp4`}
                         autoPlay
                         muted
                         playsInline
