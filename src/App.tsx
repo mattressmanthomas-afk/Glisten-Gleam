@@ -53,7 +53,17 @@ export function App() {
   const [submittedQuote, setSubmittedQuote] = useState<QuoteFormData | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const videoRef = React.useRef<HTMLVideoElement>(null);
 
+  const handleVideoEnded = () => {
+    window.setTimeout(() => {
+      if (videoRef.current) {
+        videoRef.current.currentTime = 0;
+        videoRef.current.play().catch(() => {});
+      }
+    }, 3000);
+  };
+  
   // Sync route on browser back/forward or manual hash change
   useEffect(() => {
     const onHashChange = () => {
