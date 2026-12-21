@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { CommunalCleaningPage } from './components/CommunalCleaningPage';
 import { GallerySection } from './components/GallerySection';
 import { ReviewsSection } from './components/ReviewsSection';
+import heroVideo from './assets/video_1.mp4';
 import {
   BUSINESS_INFO,
   CORE_SERVICES,
@@ -466,7 +467,7 @@ export function App() {
                     <div className="mb-6 flex items-center justify-center overflow-hidden rounded-2xl bg-slate-900">
                       <video
                         ref={videoRef}
-                       src={`${import.meta.env.BASE_URL}video_1.mp4`}
+                       src={heroVideo}
                         autoPlay
                         muted
                         playsInline
