@@ -462,17 +462,19 @@ export function App() {
                   </div>
                 </div>
 
-                <div className="lg:col-span-5">
-                  <div className="bg-slate-800/70 backdrop-blur border border-slate-700 rounded-3xl p-6 sm:p-8 shadow-2xl">
-                    <div className="mb-6 flex items-center justify-center">
-                      <img
-                        src={BUSINESS_INFO.logoHero}
-                        alt="Glisten & Gleam Cleaning Bristol"
-                        className="max-h-52 w-auto object-contain"
+                <div className="mb-6 flex items-center justify-center overflow-hidden rounded-2xl bg-slate-900">
+                      <video
+                        ref={videoRef}
+                        src="./video_1.mp4"
+                        autoPlay
+                        muted
+                        playsInline
+                        onEnded={handleVideoEnded}
+                        className="w-full aspect-video object-cover rounded-2xl"
                       />
                     </div>
-                    <h2 className="font-heading font-bold text-xl text-white mb-2">
-                      Fast, Friendly Bristol Quotes
+                    <h2 className="font-heading font-bold italic text-xl text-white mb-2">
+                      Consistent service. Exceptional results
                     </h2>
                     <p className="text-slate-300 text-sm mb-4">
                       Choose a service below or call{' '}
