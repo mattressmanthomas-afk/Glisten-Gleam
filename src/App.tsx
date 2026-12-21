@@ -63,7 +63,7 @@ export function App() {
       }
     }, 3000);
   };
-  
+
   // Sync route on browser back/forward or manual hash change
   useEffect(() => {
     const onHashChange = () => {
@@ -279,7 +279,6 @@ export function App() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between h-20 md:h-24">
             {/* Brand Logo */}
-           {/* Brand Logo */}
             <button
               type="button"
               onClick={() => navigateToHomeSection()}
@@ -462,7 +461,9 @@ export function App() {
                   </div>
                 </div>
 
-                <div className="mb-6 flex items-center justify-center overflow-hidden rounded-2xl bg-slate-900">
+                <div className="lg:col-span-5">
+                  <div className="bg-slate-800/70 backdrop-blur border border-slate-700 rounded-3xl p-6 sm:p-8 shadow-2xl">
+                    <div className="mb-6 flex items-center justify-center overflow-hidden rounded-2xl bg-slate-900">
                       <video
                         ref={videoRef}
                         src="./video_1.mp4"
